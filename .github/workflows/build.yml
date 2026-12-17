@@ -19,11 +19,11 @@ jobs:
             mingw-w64-ucrt-x86_64-librsvg
       - shell: msys2 {0}
         run: |
-          set -eu
-          mkdir -p StickyNotes/runtime
-          cp -r run.py stickynotes data README.md StickyNotes.cmd StickyNotes/
-          cp -r /ucrt64/{bin,lib,share} StickyNotes/runtime/
-          cd StickyNotes
+          set -eux
+          mkdir -p portable/runtime
+          cp -r run.py stickynotes data README.md StickyNotes.cmd portable/
+          cp -r /ucrt64/{bin,lib,share} portable/runtime/
+          cd portable
           find runtime -name '*.a' -delete
           export PATH="$PWD/runtime/bin:$PATH"
           export XDG_DATA_DIRS="$(cygpath -w "$PWD/runtime/share")"
@@ -32,7 +32,7 @@ jobs:
           test -f runtime/bin/pythonw.exe
           runtime/bin/python.exe -Es -c 'from stickynotes.app import StickyApp, Gtk; print(Gtk.get_major_version())'
           runtime/bin/python.exe -Es -m unittest discover -s ../tests
-      - run: 7z a StickyNotes-Windows-x64.zip StickyNotes
+      - run: 7z a -mx=3 StickyNotes-Windows-x64.zip portable
       - uses: actions/upload-artifact@v4
         with:
           name: Windows
