@@ -1,0 +1,27 @@
+name: Stage v1
+on: workflow_dispatch
+permissions:
+  actions: read
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: AzumaSeren1209/sticky-notes
+    steps:
+      - run: |
+          set -eu
+          gh api repos/AzumaSeren1209/sticky-notes/actions/artifacts/17092468642/zip > artifact.zip
+          echo '3ad900101e3fdc1695c3a602c3f867246dc6f5dd657598efc49f6375c186ed54  artifact.zip' | sha256sum -c -
+          file=StickyNotes-Windows-x64.zip
+          unzip artifact.zip "$file"
+          unzip -tq "$file"
+          unzip -Z1 "$file" > files.txt
+          for f in StickyNotes.cmd run.py stickynotes/app.py runtime/bin/pythonw.exe runtime/bin/libgtk-3-0.dll; do
+            grep -Fxi "portable/$f" files.txt
+          done
+          if grep -Ei 'notes[.]json|/backups/' files.txt; then exit 1; fi
+          sha256sum "$file"
+          test "$(gh release view v1.0.0 --json isDraft --jq .isDraft)" = true
+          gh release upload v1.0.0 "$file"
